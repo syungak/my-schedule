@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>My Week Schedule</title>
+    <style>
+        body { margin: 0; background: #f0f0f2; font-family: sans-serif; }
+        canvas { display: block; background: #fff; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <canvas id="scheduleCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('scheduleCanvas');
+        const ctx = canvas.getContext('2d');
+        const DAYS = ['月', '火', '水', '木', '金', '土', '日'];
+        const HEADER_H = 50;
+        const TIME_W = 40;
+        
+        // データを保存する変数
+        let scheduleData = JSON.parse(localStorage.getItem('mySchedule')) || {};
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            draw();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cellW = (canvas.width - TIME_W) / 7;
+            const cellH = (canvas.height - HEADER_H) / 24;
+
+            // グリッドと時間の描画
+            for(let i = 0; i <= 24; i++) {
+                let y = HEADER_H + i * cellH;
+                ctx.strokeStyle = '#eee';
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                if(i < 24) {
+                    ctx.fillStyle = '#999';
+                    ctx.font = '10px sans-serif';
+                    ctx.fillText(i, 5, y + 15);
+                }
+            }
+
+            // 予定の描画
+            for (let key in scheduleData) {
+                const [d, h] = key.split('-');
+                ctx.fillStyle = '#e3f2fd';
+                ctx.fillRect(TIME_W + d * cellW + 1, HEADER_H + h * cellH + 1, cellW - 2, cellH - 2);
+                ctx.fillStyle = '#333';
+                ctx.font = '10px sans-serif';
+                ctx.fillText(scheduleData[key], TIME_W + d * cellW + 5, HEADER_H + h * cellH + 15);
+            }
+
+            // ヘッダー（曜日）
+            ctx.fillStyle = '#007AFF';
+            ctx.fillRect(0, 0, canvas.width, HEADER_H);
+            ctx.fillStyle = '#fff';
+            DAYS.forEach((day, i) => {
+                ctx.fillText(day, TIME_W + i * cellW + cellW/2 - 5, 30);
+            });
+        }
+
+        // タップした時の処理
+        canvas.addEventListener('click', (e) => {
+            const cellW = (canvas.width - TIME_W) / 7;
+            const cellH = (canvas.height - HEADER_H) / 24;
+            const d = Math.floor((e.clientX - TIME_W) / cellW);
+            const h = Math.floor((e.clientY - HEADER_H) / cellH);
+
+            if (d >= 0 && d < 7 && h >= 0 && h < 24) {
+                const note = prompt('予定を入力してください:', scheduleData[`${d}-${h}`] || '');
+                if (note !== null) {
+                    scheduleData[`${d}-${h}`] = note;
+                    localStorage.setItem('mySchedule', JSON.stringify(scheduleData));
+                    draw();
+                }
+            }
+        });
+
+        window.addEventListener('resize', resize);
+        resize();
+    </script>
+</body>
+</html>
